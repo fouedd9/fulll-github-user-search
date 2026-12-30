@@ -5,12 +5,14 @@ type UserListProps = {
   cards: UserCardInstance[];
   selectedIds: ReadonlySet<string>;
   onToggleSelection: (instanceId: string) => void;
+  isEditMode: boolean;
 };
 
 export function UserList({
   cards,
   selectedIds,
   onToggleSelection,
+  isEditMode,
 }: UserListProps) {
   return (
     <ul className="user-list" aria-label="GitHub search results">
@@ -20,6 +22,7 @@ export function UserList({
             user={card.user}
             isSelected={selectedIds.has(card.instanceId)}
             onToggleSelection={() => onToggleSelection(card.instanceId)}
+            isEditMode={isEditMode}
           />
         </li>
       ))}

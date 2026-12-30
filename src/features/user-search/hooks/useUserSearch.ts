@@ -44,6 +44,7 @@ export function useUserSearch() {
   const [searchState, setSearchState] = useState<SearchState>({
     status: "idle",
   });
+  const [isEditMode, setIsEditMode] = useState(true);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
 
   const selectedCount = selectedIds.size;
@@ -53,6 +54,9 @@ export function useUserSearch() {
   const isPartiallySelected = selectedCount > 0 && selectedCount < cards.length;
 
   function toggleSelection(instanceId: string) {
+    if (!isEditMode) {
+      return;
+    }
     setSelectedIds((previous) => {
       const next = new Set(previous);
 
@@ -67,6 +71,9 @@ export function useUserSearch() {
   }
 
   function toggleSelectAll() {
+    if (!isEditMode) {
+      return;
+    }
     if (isAllSelected) {
       setSelectedIds(new Set());
       return;
@@ -75,7 +82,7 @@ export function useUserSearch() {
     setSelectedIds(new Set(cards.map((card) => card.instanceId)));
   }
   function handleDuplicate() {
-    if (selectedIds.size === 0) {
+    if (!isEditMode || selectedIds.size === 0) {
       return;
     }
 
@@ -83,12 +90,20 @@ export function useUserSearch() {
   }
 
   function handleDelete() {
-    if (selectedIds.size === 0) {
+    if (!isEditMode || selectedIds.size === 0) {
       return;
     }
 
     setCards(deleteSelectedCards(cards, selectedIds));
     setSelectedIds(new Set());
+  }
+
+  function toggleEditMode() {
+    setIsEditMode(!isEditMode);
+
+    if (isEditMode) {
+      setSelectedIds(new Set());
+    }
   }
   const timeoutRef = useRef<number | null>(null);
   const controllerRef = useRef<AbortController | null>(null);
@@ -188,5 +203,7 @@ export function useUserSearch() {
     toggleSelectAll,
     handleDuplicate,
     handleDelete,
+    toggleEditMode,
+    isEditMode,
   };
 }

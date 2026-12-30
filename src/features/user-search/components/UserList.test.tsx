@@ -31,6 +31,7 @@ describe("UserList", () => {
         cards={cards}
         selectedIds={new Set()}
         onToggleSelection={vi.fn()}
+        isEditMode={true}
       />,
     );
 
@@ -57,6 +58,7 @@ describe("UserList", () => {
         cards={[]}
         selectedIds={new Set()}
         onToggleSelection={vi.fn()}
+        isEditMode={true}
       />,
     );
 
@@ -69,6 +71,7 @@ describe("UserList", () => {
         cards={cards}
         selectedIds={new Set(["card-2"])}
         onToggleSelection={vi.fn()}
+        isEditMode={true}
       />,
     );
 
@@ -93,6 +96,7 @@ describe("UserList", () => {
         cards={cards}
         selectedIds={new Set()}
         onToggleSelection={onToggleSelection}
+        isEditMode={true}
       />,
     );
 
@@ -105,5 +109,30 @@ describe("UserList", () => {
     expect(onToggleSelection).toHaveBeenCalledTimes(1);
 
     expect(onToggleSelection).toHaveBeenCalledWith("card-2");
+  });
+  it("hides all card checkboxes when edit mode is disabled", () => {
+    const { rerender } = render(
+      <UserList
+        cards={cards}
+        selectedIds={new Set<string>()}
+        onToggleSelection={vi.fn()}
+        isEditMode={false}
+      />,
+    );
+
+    expect(screen.getAllByRole("article")).toHaveLength(cards.length);
+
+    expect(screen.queryAllByRole("checkbox")).toHaveLength(0);
+
+    rerender(
+      <UserList
+        cards={cards}
+        selectedIds={new Set<string>()}
+        onToggleSelection={vi.fn()}
+        isEditMode={true}
+      />,
+    );
+
+    expect(screen.getAllByRole("checkbox")).toHaveLength(cards.length);
   });
 });

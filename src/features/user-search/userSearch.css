@@ -192,6 +192,8 @@
   flex-shrink: 0;
   min-height: 32px;
   padding-inline: 8px;
+  flex-wrap: wrap;
+  gap: 16px;
 }
 
 .search-toolbar-selection {
@@ -241,4 +243,22 @@
 
 .search-toolbar-button:disabled {
   opacity: 0.35;
+}
+
+/* EDIT MODE TOGGLE  */
+.search-toolbar-edit-mode {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.search-toolbar-edit-mode input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--color-primary);
+  cursor: pointer;
 }

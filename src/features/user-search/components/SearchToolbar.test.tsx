@@ -13,6 +13,8 @@ describe("SearchToolbar", () => {
         onToggleSelectAll={vi.fn()}
         onDuplicate={vi.fn()}
         onDelete={vi.fn()}
+        isEditMode={true}
+        onToggleEditMode={vi.fn()}
       />,
     );
 
@@ -29,6 +31,8 @@ describe("SearchToolbar", () => {
         onToggleSelectAll={vi.fn()}
         onDuplicate={vi.fn()}
         onDelete={vi.fn()}
+        isEditMode={true}
+        onToggleEditMode={vi.fn()}
       />,
     );
 
@@ -49,6 +53,8 @@ describe("SearchToolbar", () => {
         onToggleSelectAll={vi.fn()}
         onDuplicate={vi.fn()}
         onDelete={vi.fn()}
+        isEditMode={true}
+        onToggleEditMode={vi.fn()}
       />,
     );
 
@@ -71,6 +77,8 @@ describe("SearchToolbar", () => {
         onToggleSelectAll={vi.fn()}
         onDuplicate={vi.fn()}
         onDelete={vi.fn()}
+        isEditMode={true}
+        onToggleEditMode={vi.fn()}
       />,
     );
 
@@ -92,6 +100,8 @@ describe("SearchToolbar", () => {
         onToggleSelectAll={vi.fn()}
         onDuplicate={vi.fn()}
         onDelete={vi.fn()}
+        isEditMode={true}
+        onToggleEditMode={vi.fn()}
       />,
     );
 
@@ -114,6 +124,8 @@ describe("SearchToolbar", () => {
         onToggleSelectAll={onToggleSelectAll}
         onDuplicate={vi.fn()}
         onDelete={vi.fn()}
+        isEditMode={true}
+        onToggleEditMode={vi.fn()}
       />,
     );
 
@@ -138,6 +150,8 @@ describe("SearchToolbar", () => {
         onToggleSelectAll={onToggleSelectAll}
         onDuplicate={vi.fn()}
         onDelete={vi.fn()}
+        isEditMode={true}
+        onToggleEditMode={vi.fn()}
       />,
     );
 
@@ -156,6 +170,8 @@ describe("SearchToolbar", () => {
         onToggleSelectAll={onToggleSelectAll}
         onDuplicate={vi.fn()}
         onDelete={vi.fn()}
+        isEditMode={true}
+        onToggleEditMode={vi.fn()}
       />,
     );
 
@@ -174,6 +190,8 @@ describe("SearchToolbar", () => {
         onToggleSelectAll={vi.fn()}
         onDuplicate={vi.fn()}
         onDelete={vi.fn()}
+        isEditMode={true}
+        onToggleEditMode={vi.fn()}
       />,
     );
 
@@ -200,6 +218,8 @@ describe("SearchToolbar", () => {
         onToggleSelectAll={vi.fn()}
         onDuplicate={vi.fn()}
         onDelete={vi.fn()}
+        isEditMode={true}
+        onToggleEditMode={vi.fn()}
       />,
     );
 
@@ -228,6 +248,8 @@ describe("SearchToolbar", () => {
         onToggleSelectAll={vi.fn()}
         onDuplicate={onDuplicate}
         onDelete={vi.fn()}
+        isEditMode={true}
+        onToggleEditMode={vi.fn()}
       />,
     );
 
@@ -252,6 +274,8 @@ describe("SearchToolbar", () => {
         onToggleSelectAll={vi.fn()}
         onDuplicate={vi.fn()}
         onDelete={onDelete}
+        isEditMode={true}
+        onToggleEditMode={vi.fn()}
       />,
     );
 
@@ -262,5 +286,125 @@ describe("SearchToolbar", () => {
     );
 
     expect(onDelete).toHaveBeenCalledTimes(1);
+  });
+  it("displays the edit mode checkbox as checked", () => {
+    render(
+      <SearchToolbar
+        selectedCount={0}
+        isAllSelected={false}
+        isPartiallySelected={false}
+        hasCards={true}
+        onToggleSelectAll={vi.fn()}
+        onDuplicate={vi.fn()}
+        onDelete={vi.fn()}
+        isEditMode={true}
+        onToggleEditMode={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByRole("checkbox", { name: "Edit mode" })).toBeChecked();
+  });
+
+  it("calls onToggleEditMode when the edit mode checkbox is clicked", () => {
+    const onToggleEditMode = vi.fn();
+
+    render(
+      <SearchToolbar
+        selectedCount={0}
+        isAllSelected={false}
+        isPartiallySelected={false}
+        hasCards={true}
+        onToggleSelectAll={vi.fn()}
+        onDuplicate={vi.fn()}
+        onDelete={vi.fn()}
+        isEditMode={true}
+        onToggleEditMode={onToggleEditMode}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("checkbox", { name: "Edit mode" }));
+
+    expect(onToggleEditMode).toHaveBeenCalledTimes(1);
+  });
+
+  it("hides editing controls when edit mode is disabled", () => {
+    render(
+      <SearchToolbar
+        selectedCount={0}
+        isAllSelected={false}
+        isPartiallySelected={false}
+        hasCards={true}
+        onToggleSelectAll={vi.fn()}
+        onDuplicate={vi.fn()}
+        onDelete={vi.fn()}
+        isEditMode={false}
+        onToggleEditMode={vi.fn()}
+      />,
+    );
+
+    expect(
+      screen.getByRole("checkbox", { name: "Edit mode" }),
+    ).not.toBeChecked();
+
+    expect(
+      screen.queryByRole("checkbox", { name: "Select all cards" }),
+    ).not.toBeInTheDocument();
+
+    expect(screen.queryByText("0 elements selected")).not.toBeInTheDocument();
+
+    expect(
+      screen.queryByRole("button", {
+        name: "Duplicate selected cards",
+      }),
+    ).not.toBeInTheDocument();
+
+    expect(
+      screen.queryByRole("button", {
+        name: "Delete selected cards",
+      }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("restores editing controls when edit mode is enabled again", () => {
+    const props = {
+      selectedCount: 0,
+      isAllSelected: false,
+      isPartiallySelected: false,
+      hasCards: true,
+      onToggleSelectAll: vi.fn(),
+      onDuplicate: vi.fn(),
+      onDelete: vi.fn(),
+      onToggleEditMode: vi.fn(),
+    };
+
+    const { rerender } = render(
+      <SearchToolbar {...props} isEditMode={false} />,
+    );
+
+    expect(
+      screen.queryByRole("checkbox", { name: "Select all cards" }),
+    ).not.toBeInTheDocument();
+
+    rerender(<SearchToolbar {...props} isEditMode={true} />);
+
+    expect(screen.getByRole("checkbox", { name: "Edit mode" })).toBeChecked();
+
+    expect(
+      screen.getByRole("checkbox", { name: "Select all cards" }),
+    ).toBeEnabled();
+
+    expect(screen.getByText("0 elements selected")).toBeInTheDocument();
+
+    expect(
+      screen.getByRole("button", {
+        name: "Duplicate selected cards",
+      }),
+    ).toBeDisabled();
+
+    expect(
+      screen.getByRole("button", {
+        name: "Delete selected cards",
+      }),
+    ).toBeDisabled();
   });
 });
