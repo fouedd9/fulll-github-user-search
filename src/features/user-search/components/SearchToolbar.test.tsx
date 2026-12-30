@@ -11,6 +11,8 @@ describe("SearchToolbar", () => {
         isPartiallySelected={true}
         hasCards={true}
         onToggleSelectAll={vi.fn()}
+        onDuplicate={vi.fn()}
+        onDelete={vi.fn()}
       />,
     );
 
@@ -25,6 +27,8 @@ describe("SearchToolbar", () => {
         isPartiallySelected={false}
         hasCards={false}
         onToggleSelectAll={vi.fn()}
+        onDuplicate={vi.fn()}
+        onDelete={vi.fn()}
       />,
     );
 
@@ -43,6 +47,8 @@ describe("SearchToolbar", () => {
         isPartiallySelected={false}
         hasCards={true}
         onToggleSelectAll={vi.fn()}
+        onDuplicate={vi.fn()}
+        onDelete={vi.fn()}
       />,
     );
 
@@ -63,6 +69,8 @@ describe("SearchToolbar", () => {
         isPartiallySelected={false}
         hasCards={true}
         onToggleSelectAll={vi.fn()}
+        onDuplicate={vi.fn()}
+        onDelete={vi.fn()}
       />,
     );
 
@@ -82,6 +90,8 @@ describe("SearchToolbar", () => {
         isPartiallySelected={true}
         hasCards={true}
         onToggleSelectAll={vi.fn()}
+        onDuplicate={vi.fn()}
+        onDelete={vi.fn()}
       />,
     );
 
@@ -102,6 +112,8 @@ describe("SearchToolbar", () => {
         isPartiallySelected={false}
         hasCards={true}
         onToggleSelectAll={onToggleSelectAll}
+        onDuplicate={vi.fn()}
+        onDelete={vi.fn()}
       />,
     );
 
@@ -124,6 +136,8 @@ describe("SearchToolbar", () => {
         isPartiallySelected={true}
         hasCards={true}
         onToggleSelectAll={onToggleSelectAll}
+        onDuplicate={vi.fn()}
+        onDelete={vi.fn()}
       />,
     );
 
@@ -140,6 +154,8 @@ describe("SearchToolbar", () => {
         isPartiallySelected={false}
         hasCards={true}
         onToggleSelectAll={onToggleSelectAll}
+        onDuplicate={vi.fn()}
+        onDelete={vi.fn()}
       />,
     );
 
@@ -147,5 +163,104 @@ describe("SearchToolbar", () => {
     expect(checkbox).not.toBePartiallyChecked();
 
     expect(screen.getByText("5 elements selected")).toBeInTheDocument();
+  });
+  it("disables both actions when no cards are selected", () => {
+    render(
+      <SearchToolbar
+        selectedCount={0}
+        isAllSelected={false}
+        isPartiallySelected={false}
+        hasCards={true}
+        onToggleSelectAll={vi.fn()}
+        onDuplicate={vi.fn()}
+        onDelete={vi.fn()}
+      />,
+    );
+
+    expect(
+      screen.getByRole("button", {
+        name: "Duplicate selected cards",
+      }),
+    ).toBeDisabled();
+
+    expect(
+      screen.getByRole("button", {
+        name: "Delete selected cards",
+      }),
+    ).toBeDisabled();
+  });
+
+  it("enables both actions when cards are selected", () => {
+    render(
+      <SearchToolbar
+        selectedCount={1}
+        isAllSelected={false}
+        isPartiallySelected={true}
+        hasCards={true}
+        onToggleSelectAll={vi.fn()}
+        onDuplicate={vi.fn()}
+        onDelete={vi.fn()}
+      />,
+    );
+
+    expect(
+      screen.getByRole("button", {
+        name: "Duplicate selected cards",
+      }),
+    ).toBeEnabled();
+
+    expect(
+      screen.getByRole("button", {
+        name: "Delete selected cards",
+      }),
+    ).toBeEnabled();
+  });
+
+  it("calls onDuplicate when the duplicate button is clicked", () => {
+    const onDuplicate = vi.fn();
+
+    render(
+      <SearchToolbar
+        selectedCount={1}
+        isAllSelected={false}
+        isPartiallySelected={true}
+        hasCards={true}
+        onToggleSelectAll={vi.fn()}
+        onDuplicate={onDuplicate}
+        onDelete={vi.fn()}
+      />,
+    );
+
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "Duplicate selected cards",
+      }),
+    );
+
+    expect(onDuplicate).toHaveBeenCalledTimes(1);
+  });
+
+  it("calls onDelete when the delete button is clicked", () => {
+    const onDelete = vi.fn();
+
+    render(
+      <SearchToolbar
+        selectedCount={1}
+        isAllSelected={false}
+        isPartiallySelected={true}
+        hasCards={true}
+        onToggleSelectAll={vi.fn()}
+        onDuplicate={vi.fn()}
+        onDelete={onDelete}
+      />,
+    );
+
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "Delete selected cards",
+      }),
+    );
+
+    expect(onDelete).toHaveBeenCalledTimes(1);
   });
 });

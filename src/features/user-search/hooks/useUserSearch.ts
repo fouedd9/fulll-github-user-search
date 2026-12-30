@@ -5,6 +5,10 @@ import type {
   SearchState,
   SearchError,
 } from "../model/types";
+import {
+  duplicateSelectedCards,
+  deleteSelectedCards,
+} from "../model/cardOperations";
 
 const SEARCH_DEBOUNCE_MS = 300;
 
@@ -70,7 +74,22 @@ export function useUserSearch() {
 
     setSelectedIds(new Set(cards.map((card) => card.instanceId)));
   }
+  function handleDuplicate() {
+    if (selectedIds.size === 0) {
+      return;
+    }
 
+    setCards(duplicateSelectedCards(cards, selectedIds));
+  }
+
+  function handleDelete() {
+    if (selectedIds.size === 0) {
+      return;
+    }
+
+    setCards(deleteSelectedCards(cards, selectedIds));
+    setSelectedIds(new Set());
+  }
   const timeoutRef = useRef<number | null>(null);
   const controllerRef = useRef<AbortController | null>(null);
   const requestIdRef = useRef(0);
@@ -167,5 +186,7 @@ export function useUserSearch() {
     handleQueryChange,
     toggleSelection,
     toggleSelectAll,
+    handleDuplicate,
+    handleDelete,
   };
 }

@@ -7,14 +7,21 @@ describe("SearchFeedback", () => {
   it.each(["idle", "debouncing", "success"] as const)(
     "renders no feedback when the status is %s",
     (status) => {
-      const { container } = render(<SearchFeedback searchState={{ status }} />);
+      const { container } = render(
+        <SearchFeedback
+          searchState={{ status }}
+          hasCards={status === "success"}
+        />,
+      );
 
       expect(container).toBeEmptyDOMElement();
     },
   );
 
   it("displays a loading message", () => {
-    render(<SearchFeedback searchState={{ status: "loading" }} />);
+    render(
+      <SearchFeedback searchState={{ status: "loading" }} hasCards={false} />,
+    );
 
     expect(screen.getByRole("status")).toHaveTextContent(
       "Searching GitHub users...",
@@ -22,7 +29,9 @@ describe("SearchFeedback", () => {
   });
 
   it("displays a message when no users are found", () => {
-    render(<SearchFeedback searchState={{ status: "empty" }} />);
+    render(
+      <SearchFeedback searchState={{ status: "empty" }} hasCards={false} />,
+    );
 
     expect(screen.getByRole("status")).toHaveTextContent("No users found.");
   });
@@ -34,6 +43,7 @@ describe("SearchFeedback", () => {
           status: "error",
           error: { kind: "rate-limit" },
         }}
+        hasCards={false}
       />,
     );
 
@@ -51,6 +61,7 @@ describe("SearchFeedback", () => {
           status: "error",
           error: { kind: "rate-limit", retryAt },
         }}
+        hasCards={false}
       />,
     );
 
@@ -66,6 +77,7 @@ describe("SearchFeedback", () => {
           status: "error",
           error: { kind: "network" },
         }}
+        hasCards={false}
       />,
     );
 
@@ -83,11 +95,41 @@ describe("SearchFeedback", () => {
   it.each(otherErrors)(
     "displays a generic error for $error.kind",
     (searchState) => {
-      render(<SearchFeedback searchState={searchState} />);
+      render(<SearchFeedback searchState={searchState} hasCards={false} />);
 
       expect(screen.getByRole("alert")).toHaveTextContent(
         "Something went wrong. Please try again.",
       );
     },
   );
+  it("displays feedback when all cards have been deleted", () => {
+    render(
+      <SearchFeedback searchState={{ status: "success" }} hasCards={false} />,
+    );
+
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "All cards have been deleted.",
+    );
+  });
+
+  it("clears deletion feedback when a new search starts", () => {
+    const { rerender } = render(
+      <SearchFeedback searchState={{ status: "success" }} hasCards={false} />,
+    );
+
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "All cards have been deleted.",
+    );
+
+    rerender(
+      <SearchFeedback
+        searchState={{ status: "debouncing" }}
+        hasCards={false}
+      />,
+    );
+
+    expect(
+      screen.queryByText("All cards have been deleted."),
+    ).not.toBeInTheDocument();
+  });
 });

@@ -2,14 +2,20 @@ import type { SearchState } from "../model/types";
 
 type SearchFeedbackProps = {
   searchState: SearchState;
+  hasCards: boolean;
 };
 
-export function SearchFeedback({ searchState }: SearchFeedbackProps) {
+export function SearchFeedback({ searchState, hasCards }: SearchFeedbackProps) {
   switch (searchState.status) {
     case "idle":
     case "debouncing":
-    case "success":
       return null;
+    case "success":
+      return hasCards ? null : (
+        <p className="search-feedback" role="status">
+          All cards have been deleted.
+        </p>
+      );
 
     case "loading":
       return (

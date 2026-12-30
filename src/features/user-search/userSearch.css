@@ -213,3 +213,32 @@
 .search-toolbar-selection input:disabled {
   cursor: not-allowed;
 }
+
+/* SEARCH TOOLBAR ACTION  */
+.search-toolbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.search-toolbar-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 8px;
+  border: none;
+  border-radius: 6px;
+  background-color: transparent;
+  color: var(--color-text);
+}
+
+.search-toolbar-button:hover:not(:disabled) {
+  background-color: var(--color-surface);
+}
+
+.search-toolbar-button:disabled {
+  opacity: 0.35;
+}

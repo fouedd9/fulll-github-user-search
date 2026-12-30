@@ -244,4 +244,218 @@ describe("UserSearch", () => {
     expect(selectAll).not.toBeChecked();
     expect(screen.getByText("0 elements selected")).toBeInTheDocument();
   });
+  //   Duplication depuis l'interface
+  it("duplicates a selected card and keeps the copy unselected", async () => {
+    vi.useFakeTimers();
+
+    mockSearchGitHubUsers.mockResolvedValue([
+      {
+        id: 1,
+        login: "react-developer",
+        avatar_url: "https://avatars.githubusercontent.com/u/1",
+        html_url: "https://github.com/react-developer",
+      },
+    ]);
+
+    render(<UserSearch />);
+
+    fireEvent.change(
+      screen.getByRole("searchbox", { name: "Search GitHub users" }),
+      { target: { value: "react" } },
+    );
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(300);
+    });
+
+    fireEvent.click(
+      screen.getByRole("checkbox", {
+        name: "Select react-developer",
+      }),
+    );
+
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "Duplicate selected cards",
+      }),
+    );
+
+    const checkboxes = screen.getAllByRole("checkbox", {
+      name: "Select react-developer",
+    });
+
+    expect(checkboxes).toHaveLength(2);
+    expect(checkboxes[0]).toBeChecked();
+    expect(checkboxes[1]).not.toBeChecked();
+
+    expect(screen.getByText("1 element selected")).toBeInTheDocument();
+
+    expect(
+      screen.getByRole("checkbox", { name: "Select all cards" }),
+    ).toBePartiallyChecked();
+
+    expect(mockSearchGitHubUsers).toHaveBeenCalledTimes(1);
+  });
+  //   Suppression indépendante d'une copie
+  it("deletes a duplicated card independently of its original", async () => {
+    vi.useFakeTimers();
+
+    mockSearchGitHubUsers.mockResolvedValue([
+      {
+        id: 1,
+        login: "react-developer",
+        avatar_url: "https://avatars.githubusercontent.com/u/1",
+        html_url: "https://github.com/react-developer",
+      },
+    ]);
+
+    render(<UserSearch />);
+
+    fireEvent.change(
+      screen.getByRole("searchbox", { name: "Search GitHub users" }),
+      { target: { value: "react" } },
+    );
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(300);
+    });
+
+    fireEvent.click(
+      screen.getByRole("checkbox", {
+        name: "Select react-developer",
+      }),
+    );
+
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "Duplicate selected cards",
+      }),
+    );
+
+    const [original, duplicate] = screen.getAllByRole("checkbox", {
+      name: "Select react-developer",
+    });
+
+    fireEvent.click(original);
+    fireEvent.click(duplicate);
+
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "Delete selected cards",
+      }),
+    );
+
+    const remainingCard = screen.getByRole("checkbox", {
+      name: "Select react-developer",
+    });
+
+    expect(remainingCard).toBe(original);
+    expect(remainingCard).not.toBeChecked();
+
+    expect(screen.getByText("0 elements selected")).toBeInTheDocument();
+
+    expect(
+      screen.getByRole("button", {
+        name: "Delete selected cards",
+      }),
+    ).toBeDisabled();
+
+    expect(mockSearchGitHubUsers).toHaveBeenCalledTimes(1);
+  });
+  //   Suppression totale et nouvelle recherche
+  it("displays deletion feedback and resets it on a new search", async () => {
+    vi.useFakeTimers();
+
+    mockSearchGitHubUsers
+      .mockResolvedValueOnce([
+        {
+          id: 1,
+          login: "react-developer",
+          avatar_url: "https://avatars.githubusercontent.com/u/1",
+          html_url: "https://github.com/react-developer",
+        },
+      ])
+      .mockResolvedValueOnce([
+        {
+          id: 2,
+          login: "typescript-developer",
+          avatar_url: "https://avatars.githubusercontent.com/u/2",
+          html_url: "https://github.com/typescript-developer",
+        },
+      ]);
+
+    render(<UserSearch />);
+
+    const searchInput = screen.getByRole("searchbox", {
+      name: "Search GitHub users",
+    });
+
+    fireEvent.change(searchInput, {
+      target: { value: "react" },
+    });
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(300);
+    });
+
+    fireEvent.click(
+      screen.getByRole("checkbox", {
+        name: "Select all cards",
+      }),
+    );
+
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "Delete selected cards",
+      }),
+    );
+
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "All cards have been deleted.",
+    );
+
+    expect(
+      screen.queryByRole("list", {
+        name: "GitHub search results",
+      }),
+    ).not.toBeInTheDocument();
+
+    expect(
+      screen.getByRole("checkbox", { name: "Select all cards" }),
+    ).toBeDisabled();
+
+    expect(
+      screen.getByRole("button", {
+        name: "Duplicate selected cards",
+      }),
+    ).toBeDisabled();
+
+    expect(
+      screen.getByRole("button", {
+        name: "Delete selected cards",
+      }),
+    ).toBeDisabled();
+
+    fireEvent.change(searchInput, {
+      target: { value: "typescript" },
+    });
+
+    expect(
+      screen.queryByText("All cards have been deleted."),
+    ).not.toBeInTheDocument();
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(300);
+    });
+
+    expect(
+      screen.getByRole("checkbox", {
+        name: "Select typescript-developer",
+      }),
+    ).not.toBeChecked();
+
+    expect(screen.getByText("0 elements selected")).toBeInTheDocument();
+
+    expect(mockSearchGitHubUsers).toHaveBeenCalledTimes(2);
+  });
 });
