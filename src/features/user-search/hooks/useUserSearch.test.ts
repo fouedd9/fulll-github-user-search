@@ -733,5 +733,207 @@ describe("useUserSearch", () => {
     expect(result.current.searchState.status).toBe("debouncing");
   });
 
-  //   Complete selection workflow
+  //   Duplication et conservation de la sélection
+  it("duplicates selected cards while preserving the original selection", async () => {
+    mockSearchGitHubUsers.mockResolvedValue(mockUsers);
+
+    const { result } = renderHook(() => useUserSearch());
+
+    act(() => {
+      result.current.handleQueryChange("react");
+    });
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(300);
+    });
+
+    const original = result.current.cards[0];
+
+    act(() => {
+      result.current.toggleSelection(original.instanceId);
+    });
+
+    act(() => {
+      result.current.handleDuplicate();
+    });
+
+    expect(result.current.cards).toHaveLength(3);
+
+    const duplicate = result.current.cards[1];
+
+    expect(duplicate.user).toEqual(original.user);
+    expect(duplicate.instanceId).not.toBe(original.instanceId);
+
+    expect(result.current.selectedCount).toBe(1);
+    expect(result.current.selectedIds.has(original.instanceId)).toBe(true);
+    expect(result.current.selectedIds.has(duplicate.instanceId)).toBe(false);
+  });
+  // Suppression et réinitialisation de la sélection
+  it("deletes selected cards and clears the selection", async () => {
+    mockSearchGitHubUsers.mockResolvedValue(mockUsers);
+
+    const { result } = renderHook(() => useUserSearch());
+
+    act(() => {
+      result.current.handleQueryChange("react");
+    });
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(300);
+    });
+
+    const [firstCard, secondCard] = result.current.cards;
+
+    act(() => {
+      result.current.toggleSelection(firstCard.instanceId);
+    });
+
+    act(() => {
+      result.current.handleDelete();
+    });
+
+    expect(result.current.cards).toEqual([secondCard]);
+    expect(result.current.selectedCount).toBe(0);
+    expect(result.current.selectedIds.size).toBe(0);
+    expect(result.current.isAllSelected).toBe(false);
+    expect(result.current.isPartiallySelected).toBe(false);
+  });
+  //   Suppression de toutes les cartes
+  it("preserves the successful search state when all cards are deleted", async () => {
+    mockSearchGitHubUsers.mockResolvedValue(mockUsers);
+
+    const { result } = renderHook(() => useUserSearch());
+
+    act(() => {
+      result.current.handleQueryChange("react");
+    });
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(300);
+    });
+
+    act(() => {
+      result.current.toggleSelectAll();
+    });
+
+    act(() => {
+      result.current.handleDelete();
+    });
+
+    expect(result.current.cards).toEqual([]);
+    expect(result.current.selectedCount).toBe(0);
+    expect(result.current.isAllSelected).toBe(false);
+    expect(result.current.isPartiallySelected).toBe(false);
+    expect(result.current.searchState).toEqual({
+      status: "success",
+    });
+  });
+  //   Aucune action sans sélection
+  it("does not modify cards when actions are called without selection", async () => {
+    mockSearchGitHubUsers.mockResolvedValue(mockUsers);
+
+    const { result } = renderHook(() => useUserSearch());
+
+    act(() => {
+      result.current.handleQueryChange("react");
+    });
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(300);
+    });
+
+    const originalCards = result.current.cards;
+
+    act(() => {
+      result.current.handleDuplicate();
+      result.current.handleDelete();
+    });
+
+    expect(result.current.cards).toBe(originalCards);
+    expect(result.current.selectedCount).toBe(0);
+  });
+  //   Réinitialisation des modifications lors d'une nouvelle recherche
+  it("resets local card modifications when the search changes", async () => {
+    mockSearchGitHubUsers.mockResolvedValue(mockUsers);
+
+    const { result } = renderHook(() => useUserSearch());
+
+    act(() => {
+      result.current.handleQueryChange("react");
+    });
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(300);
+    });
+
+    act(() => {
+      result.current.toggleSelectAll();
+    });
+
+    act(() => {
+      result.current.handleDuplicate();
+    });
+
+    expect(result.current.cards).toHaveLength(4);
+
+    act(() => {
+      result.current.handleDelete();
+    });
+
+    expect(result.current.cards).toHaveLength(2);
+
+    const modifiedInstanceIds = result.current.cards.map(
+      (card) => card.instanceId,
+    );
+
+    act(() => {
+      result.current.handleQueryChange("typescript");
+    });
+
+    expect(result.current.cards).toEqual([]);
+    expect(result.current.selectedCount).toBe(0);
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(300);
+    });
+
+    expect(result.current.cards.map((card) => card.user)).toEqual(mockUsers);
+
+    expect(
+      result.current.cards.every(
+        (card) => !modifiedInstanceIds.includes(card.instanceId),
+      ),
+    ).toBe(true);
+
+    expect(result.current.selectedCount).toBe(0);
+  });
+  //   Recalcul du Select All après duplication
+  it("updates the select-all state after duplicating all selected cards", async () => {
+    mockSearchGitHubUsers.mockResolvedValue(mockUsers);
+
+    const { result } = renderHook(() => useUserSearch());
+
+    act(() => {
+      result.current.handleQueryChange("react");
+    });
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(300);
+    });
+
+    act(() => {
+      result.current.toggleSelectAll();
+    });
+
+    expect(result.current.isAllSelected).toBe(true);
+
+    act(() => {
+      result.current.handleDuplicate();
+    });
+
+    expect(result.current.cards).toHaveLength(4);
+    expect(result.current.selectedCount).toBe(2);
+    expect(result.current.isAllSelected).toBe(false);
+    expect(result.current.isPartiallySelected).toBe(true);
+  });
 });

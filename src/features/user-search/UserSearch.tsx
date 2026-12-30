@@ -16,6 +16,8 @@ export default function UserSearch() {
     handleQueryChange,
     toggleSelection,
     toggleSelectAll,
+    handleDuplicate,
+    handleDelete,
   } = useUserSearch();
 
   return (
@@ -32,10 +34,12 @@ export default function UserSearch() {
           isPartiallySelected={isPartiallySelected}
           hasCards={cards.length > 0}
           onToggleSelectAll={toggleSelectAll}
+          onDuplicate={handleDuplicate}
+          onDelete={handleDelete}
         />
         {/* <p>Status: {searchState.status}</p>
         <p>Results: {users.length}</p> */}
-        <SearchFeedback searchState={searchState} />
+        <SearchFeedback searchState={searchState} hasCards={cards.length > 0} />
 
         {cards.length > 0 && (
           <UserList
