@@ -1,6 +1,10 @@
 import { useEffect, useRef, useState, useCallback } from "react";
 import { searchGitHubUsers } from "../api/githubApi";
-import type { GitHubUser, SearchState, SearchError } from "../model/types";
+import type {
+  UserCardInstance,
+  SearchState,
+  SearchError,
+} from "../model/types";
 
 const SEARCH_DEBOUNCE_MS = 300;
 
@@ -32,10 +36,40 @@ function isSearchError(error: unknown): error is SearchError {
 
 export function useUserSearch() {
   const [query, setQuery] = useState("");
-  const [users, setUsers] = useState<GitHubUser[]>([]);
+  const [cards, setCards] = useState<UserCardInstance[]>([]);
   const [searchState, setSearchState] = useState<SearchState>({
     status: "idle",
   });
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
+
+  const selectedCount = selectedIds.size;
+
+  const isAllSelected = cards.length > 0 && selectedCount === cards.length;
+
+  const isPartiallySelected = selectedCount > 0 && selectedCount < cards.length;
+
+  function toggleSelection(instanceId: string) {
+    setSelectedIds((previous) => {
+      const next = new Set(previous);
+
+      if (next.has(instanceId)) {
+        next.delete(instanceId);
+      } else {
+        next.add(instanceId);
+      }
+
+      return next;
+    });
+  }
+
+  function toggleSelectAll() {
+    if (isAllSelected) {
+      setSelectedIds(new Set());
+      return;
+    }
+
+    setSelectedIds(new Set(cards.map((card) => card.instanceId)));
+  }
 
   const timeoutRef = useRef<number | null>(null);
   const controllerRef = useRef<AbortController | null>(null);
@@ -67,7 +101,12 @@ export function useUserSearch() {
         return;
       }
 
-      setUsers(results);
+      const nextCards: UserCardInstance[] = results.map((user) => ({
+        instanceId: crypto.randomUUID(),
+        user,
+      }));
+
+      setCards(nextCards);
       setSearchState({
         status: results.length === 0 ? "empty" : "success",
       });
@@ -92,7 +131,8 @@ export function useUserSearch() {
     cancelSearch();
 
     setQuery(value);
-    setUsers([]);
+    setCards([]);
+    setSelectedIds(new Set());
 
     const trimmedQuery = value.trim();
 
@@ -118,8 +158,14 @@ export function useUserSearch() {
 
   return {
     query,
-    users,
+    cards,
     searchState,
+    selectedIds,
+    selectedCount,
+    isAllSelected,
+    isPartiallySelected,
     handleQueryChange,
+    toggleSelection,
+    toggleSelectAll,
   };
 }

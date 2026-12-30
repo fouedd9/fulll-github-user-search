@@ -1,16 +1,26 @@
-import type { GitHubUser } from "../model/types";
+import type { UserCardInstance } from "../model/types";
 import { UserCard } from "./UserCard";
 
 type UserListProps = {
-  users: GitHubUser[];
+  cards: UserCardInstance[];
+  selectedIds: ReadonlySet<string>;
+  onToggleSelection: (instanceId: string) => void;
 };
 
-export function UserList({ users }: UserListProps) {
+export function UserList({
+  cards,
+  selectedIds,
+  onToggleSelection,
+}: UserListProps) {
   return (
     <ul className="user-list" aria-label="GitHub search results">
-      {users.map((user) => (
-        <li className="user-list-item" key={user.id}>
-          <UserCard user={user} />
+      {cards.map((card) => (
+        <li className="user-list-item" key={card.instanceId}>
+          <UserCard
+            user={card.user}
+            isSelected={selectedIds.has(card.instanceId)}
+            onToggleSelection={() => onToggleSelection(card.instanceId)}
+          />
         </li>
       ))}
     </ul>

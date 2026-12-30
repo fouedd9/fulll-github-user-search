@@ -36,11 +36,6 @@ function createDeferred<T>() {
   return { promise, resolve, reject };
 }
 
-const request = createDeferred<GitHubUser[]>();
-
-// Resolve the request whenever we want.
-request.resolve(mockUsers);
-
 describe("useUserSearch", () => {
   beforeEach(() => {
     vi.useFakeTimers();
@@ -56,7 +51,7 @@ describe("useUserSearch", () => {
     const { result } = renderHook(() => useUserSearch());
 
     expect(result.current.query).toBe("");
-    expect(result.current.users).toEqual([]);
+    expect(result.current.cards).toEqual([]);
     expect(result.current.searchState).toEqual({
       status: "idle",
     });
@@ -78,7 +73,7 @@ describe("useUserSearch", () => {
       });
 
       expect(result.current.query).toBe(query);
-      expect(result.current.users).toEqual([]);
+      expect(result.current.cards).toEqual([]);
       expect(result.current.searchState).toEqual({
         status: "idle",
       });
@@ -159,7 +154,7 @@ describe("useUserSearch", () => {
       await vi.advanceTimersByTimeAsync(300);
     });
 
-    expect(result.current.users).toEqual(mockUsers);
+    expect(result.current.cards.map((card) => card.user)).toEqual(mockUsers);
     expect(result.current.searchState).toEqual({
       status: "success",
     });
@@ -177,7 +172,7 @@ describe("useUserSearch", () => {
       await vi.advanceTimersByTimeAsync(300);
     });
 
-    expect(result.current.users).toEqual([]);
+    expect(result.current.cards).toEqual([]);
     expect(result.current.searchState).toEqual({
       status: "empty",
     });
@@ -200,7 +195,7 @@ describe("useUserSearch", () => {
       await vi.advanceTimersByTimeAsync(300);
     });
 
-    expect(result.current.users).toEqual([]);
+    expect(result.current.cards).toEqual([]);
     expect(result.current.searchState).toEqual({
       status: "error",
       error,
@@ -219,7 +214,7 @@ describe("useUserSearch", () => {
       await vi.advanceTimersByTimeAsync(300);
     });
 
-    expect(result.current.users).toEqual([]);
+    expect(result.current.cards).toEqual([]);
     expect(result.current.searchState).toEqual({
       status: "error",
       error: { kind: "unexpected" },
@@ -253,7 +248,7 @@ describe("useUserSearch", () => {
       status: "success",
     });
 
-    expect(result.current.users).toEqual(mockUsers);
+    expect(result.current.cards.map((card) => card.user)).toEqual(mockUsers);
   });
   it("aborts the previous request immediately when the query changes", async () => {
     const request = createDeferred<GitHubUser[]>();
@@ -290,7 +285,7 @@ describe("useUserSearch", () => {
       request.resolve(mockUsers);
     });
 
-    expect(result.current.users).toEqual([]);
+    expect(result.current.cards).toEqual([]);
     expect(result.current.searchState).toEqual({
       status: "debouncing",
     });
@@ -334,14 +329,14 @@ describe("useUserSearch", () => {
       secondRequest.resolve(angularUsers);
     });
 
-    expect(result.current.users).toEqual(angularUsers);
+    expect(result.current.cards.map((card) => card.user)).toEqual(angularUsers);
 
     await act(async () => {
       firstRequest.resolve(mockUsers);
     });
 
     expect(result.current.query).toBe("angular");
-    expect(result.current.users).toEqual(angularUsers);
+    expect(result.current.cards.map((card) => card.user)).toEqual(angularUsers);
     expect(result.current.searchState).toEqual({
       status: "success",
     });
@@ -370,7 +365,7 @@ describe("useUserSearch", () => {
     });
 
     expect(result.current.query).toBe("angular");
-    expect(result.current.users).toEqual([]);
+    expect(result.current.cards).toEqual([]);
     expect(result.current.searchState).toEqual({
       status: "debouncing",
     });
@@ -411,7 +406,7 @@ describe("useUserSearch", () => {
     });
 
     expect(result.current.query).toBe("react");
-    expect(result.current.users).toEqual(latestUsers);
+    expect(result.current.cards.map((card) => card.user)).toEqual(latestUsers);
     expect(result.current.searchState).toEqual({
       status: "success",
     });
@@ -445,7 +440,7 @@ describe("useUserSearch", () => {
     });
 
     expect(result.current.query).toBe("");
-    expect(result.current.users).toEqual([]);
+    expect(result.current.cards).toEqual([]);
     expect(result.current.searchState).toEqual({
       status: "idle",
     });
@@ -494,4 +489,249 @@ describe("useUserSearch", () => {
       request.resolve(mockUsers);
     });
   });
+  it("assigns a unique instance ID to each card", async () => {
+    mockSearchGitHubUsers.mockResolvedValue(mockUsers);
+
+    const { result } = renderHook(() => useUserSearch());
+
+    act(() => {
+      result.current.handleQueryChange("react");
+    });
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(300);
+    });
+
+    const instanceIds = result.current.cards.map((card) => card.instanceId);
+
+    expect(instanceIds).toHaveLength(mockUsers.length);
+
+    instanceIds.forEach((instanceId) => {
+      expect(typeof instanceId).toBe("string");
+      expect(instanceId).not.toBe("");
+    });
+
+    expect(new Set(instanceIds).size).toBe(instanceIds.length);
+  });
+  it("preserves card instance IDs across re-renders", async () => {
+    mockSearchGitHubUsers.mockResolvedValue(mockUsers);
+
+    const { result, rerender } = renderHook(() => useUserSearch());
+
+    act(() => {
+      result.current.handleQueryChange("react");
+    });
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(300);
+    });
+
+    const initialIds = result.current.cards.map((card) => card.instanceId);
+
+    expect(initialIds).toHaveLength(mockUsers.length);
+
+    rerender();
+
+    expect(result.current.cards.map((card) => card.instanceId)).toEqual(
+      initialIds,
+    );
+  });
+  // Initial selection
+  it("initializes with no selected cards", () => {
+    const { result } = renderHook(() => useUserSearch());
+
+    expect(result.current.selectedIds.size).toBe(0);
+    expect(result.current.selectedCount).toBe(0);
+    expect(result.current.isAllSelected).toBe(false);
+    expect(result.current.isPartiallySelected).toBe(false);
+  });
+  //   Individual selection
+  it("selects an individual card by its instance ID", async () => {
+    mockSearchGitHubUsers.mockResolvedValue(mockUsers);
+
+    const { result } = renderHook(() => useUserSearch());
+
+    act(() => {
+      result.current.handleQueryChange("react");
+    });
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(300);
+    });
+
+    const instanceId = result.current.cards[0].instanceId;
+
+    act(() => {
+      result.current.toggleSelection(instanceId);
+    });
+
+    expect(result.current.selectedIds).toEqual(new Set([instanceId]));
+    expect(result.current.selectedCount).toBe(1);
+    expect(result.current.isAllSelected).toBe(false);
+    expect(result.current.isPartiallySelected).toBe(true);
+  });
+  //   Individual deselection
+  it("deselects an already selected card", async () => {
+    mockSearchGitHubUsers.mockResolvedValue(mockUsers);
+
+    const { result } = renderHook(() => useUserSearch());
+
+    act(() => {
+      result.current.handleQueryChange("react");
+    });
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(300);
+    });
+
+    const instanceId = result.current.cards[0].instanceId;
+
+    act(() => {
+      result.current.toggleSelection(instanceId);
+    });
+
+    expect(result.current.selectedCount).toBe(1);
+
+    act(() => {
+      result.current.toggleSelection(instanceId);
+    });
+
+    expect(result.current.selectedIds.size).toBe(0);
+    expect(result.current.selectedCount).toBe(0);
+    expect(result.current.isAllSelected).toBe(false);
+    expect(result.current.isPartiallySelected).toBe(false);
+  });
+  //   Select all
+  it("selects all displayed cards", async () => {
+    mockSearchGitHubUsers.mockResolvedValue(mockUsers);
+
+    const { result } = renderHook(() => useUserSearch());
+
+    act(() => {
+      result.current.handleQueryChange("react");
+    });
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(300);
+    });
+
+    act(() => {
+      result.current.toggleSelectAll();
+    });
+
+    const expectedIds = new Set(
+      result.current.cards.map((card) => card.instanceId),
+    );
+
+    expect(result.current.selectedIds).toEqual(expectedIds);
+    expect(result.current.selectedCount).toBe(mockUsers.length);
+    expect(result.current.isAllSelected).toBe(true);
+    expect(result.current.isPartiallySelected).toBe(false);
+  });
+  //   Partial to full selection
+  it("selects all cards when the current selection is partial", async () => {
+    mockSearchGitHubUsers.mockResolvedValue(mockUsers);
+
+    const { result } = renderHook(() => useUserSearch());
+
+    act(() => {
+      result.current.handleQueryChange("react");
+    });
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(300);
+    });
+
+    act(() => {
+      result.current.toggleSelection(result.current.cards[0].instanceId);
+    });
+
+    expect(result.current.isPartiallySelected).toBe(true);
+
+    act(() => {
+      result.current.toggleSelectAll();
+    });
+
+    expect(result.current.selectedIds).toEqual(
+      new Set(result.current.cards.map((card) => card.instanceId)),
+    );
+    expect(result.current.selectedCount).toBe(mockUsers.length);
+    expect(result.current.isAllSelected).toBe(true);
+    expect(result.current.isPartiallySelected).toBe(false);
+  });
+  //   Deselect all
+  it("deselects all cards when all cards are selected", async () => {
+    mockSearchGitHubUsers.mockResolvedValue(mockUsers);
+
+    const { result } = renderHook(() => useUserSearch());
+
+    act(() => {
+      result.current.handleQueryChange("react");
+    });
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(300);
+    });
+
+    act(() => {
+      result.current.toggleSelectAll();
+    });
+
+    expect(result.current.isAllSelected).toBe(true);
+
+    act(() => {
+      result.current.toggleSelectAll();
+    });
+
+    expect(result.current.selectedIds.size).toBe(0);
+    expect(result.current.selectedCount).toBe(0);
+    expect(result.current.isAllSelected).toBe(false);
+    expect(result.current.isPartiallySelected).toBe(false);
+  });
+  //   Empty results
+  it("keeps the selection empty when there are no cards", () => {
+    const { result } = renderHook(() => useUserSearch());
+
+    act(() => {
+      result.current.toggleSelectAll();
+    });
+
+    expect(result.current.selectedIds.size).toBe(0);
+    expect(result.current.selectedCount).toBe(0);
+    expect(result.current.isAllSelected).toBe(false);
+    expect(result.current.isPartiallySelected).toBe(false);
+  });
+  //   Reset selection on search change
+  it("immediately resets the selection when the search changes", async () => {
+    mockSearchGitHubUsers.mockResolvedValue(mockUsers);
+
+    const { result } = renderHook(() => useUserSearch());
+
+    act(() => {
+      result.current.handleQueryChange("react");
+    });
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(300);
+    });
+
+    act(() => {
+      result.current.toggleSelectAll();
+    });
+
+    expect(result.current.selectedCount).toBe(mockUsers.length);
+
+    act(() => {
+      result.current.handleQueryChange("angular");
+    });
+
+    expect(result.current.cards).toEqual([]);
+    expect(result.current.selectedIds.size).toBe(0);
+    expect(result.current.selectedCount).toBe(0);
+    expect(result.current.isAllSelected).toBe(false);
+    expect(result.current.isPartiallySelected).toBe(false);
+    expect(result.current.searchState.status).toBe("debouncing");
+  });
+
+  //   Complete selection workflow
 });

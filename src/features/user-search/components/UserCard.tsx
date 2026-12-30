@@ -2,11 +2,24 @@ import type { GitHubUser } from "../model/types";
 
 type UserCardProps = {
   user: GitHubUser;
+  isSelected: boolean;
+  onToggleSelection: () => void;
 };
 
-export function UserCard({ user }: UserCardProps) {
+export function UserCard({
+  user,
+  isSelected,
+  onToggleSelection,
+}: UserCardProps) {
   return (
     <article className="user-card">
+      <input
+        className="user-card-checkbox"
+        type="checkbox"
+        checked={isSelected}
+        onChange={onToggleSelection}
+        aria-label={`Select ${user.login}`}
+      />
       <img
         className="user-card-avatar"
         src={user.avatar_url}
