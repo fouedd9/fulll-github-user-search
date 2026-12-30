@@ -4,6 +4,7 @@ import { SearchToolbar } from "./components/SearchToolbar";
 import { UserList } from "./components/UserList";
 import { useUserSearch } from "./hooks/useUserSearch";
 import "./userSearch.css";
+
 export default function UserSearch() {
   const {
     query,
@@ -41,8 +42,7 @@ export default function UserSearch() {
           onDuplicate={handleDuplicate}
           onDelete={handleDelete}
         />
-        {/* <p>Status: {searchState.status}</p>
-        <p>Results: {users.length}</p> */}
+
         <SearchFeedback searchState={searchState} hasCards={cards.length > 0} />
 
         {cards.length > 0 && (
