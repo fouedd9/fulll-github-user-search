@@ -4,6 +4,11 @@ export type GitHubUser = {
   avatar_url: string;
   html_url: string;
 };
+
+export type UserCardInstance = {
+  instanceId: string;
+  user: GitHubUser;
+};
 export type GitHubSearchResponse = {
   items: GitHubUser[];
 };
