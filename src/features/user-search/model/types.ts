@@ -12,4 +12,13 @@ export type SearchError =
   | { kind: "rate-limit"; retryAt?: number }
   | { kind: "network" }
   | { kind: "http"; status: number }
-  | { kind: "invalid-response" };
+  | { kind: "invalid-response" }
+  | { kind: "unexpected" };
+
+export type SearchState =
+  | { status: "idle" }
+  | { status: "debouncing" }
+  | { status: "loading" }
+  | { status: "success" }
+  | { status: "empty" }
+  | { status: "error"; error: SearchError };
