@@ -936,4 +936,177 @@ describe("useUserSearch", () => {
     expect(result.current.isAllSelected).toBe(false);
     expect(result.current.isPartiallySelected).toBe(true);
   });
+  it("enables edit mode by default", () => {
+    const { result } = renderHook(() => useUserSearch());
+
+    expect(result.current.isEditMode).toBe(true);
+  });
+
+  it("toggles edit mode on and off", () => {
+    const { result } = renderHook(() => useUserSearch());
+
+    act(() => {
+      result.current.toggleEditMode();
+    });
+
+    expect(result.current.isEditMode).toBe(false);
+
+    act(() => {
+      result.current.toggleEditMode();
+    });
+
+    expect(result.current.isEditMode).toBe(true);
+  });
+
+  it("clears selection when leaving edit mode", async () => {
+    mockSearchGitHubUsers.mockResolvedValue(mockUsers);
+
+    const { result } = renderHook(() => useUserSearch());
+
+    act(() => {
+      result.current.handleQueryChange("react");
+    });
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(300);
+    });
+
+    act(() => {
+      result.current.toggleSelectAll();
+    });
+
+    expect(result.current.selectedCount).toBe(mockUsers.length);
+
+    act(() => {
+      result.current.toggleEditMode();
+    });
+
+    expect(result.current.isEditMode).toBe(false);
+    expect(result.current.selectedIds.size).toBe(0);
+    expect(result.current.selectedCount).toBe(0);
+    expect(result.current.isAllSelected).toBe(false);
+    expect(result.current.isPartiallySelected).toBe(false);
+
+    act(() => {
+      result.current.toggleEditMode();
+    });
+
+    expect(result.current.selectedCount).toBe(0);
+  });
+
+  it("preserves modified cards when toggling edit mode", async () => {
+    mockSearchGitHubUsers.mockResolvedValue(mockUsers);
+
+    const { result } = renderHook(() => useUserSearch());
+
+    act(() => {
+      result.current.handleQueryChange("react");
+    });
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(300);
+    });
+
+    act(() => {
+      result.current.toggleSelection(result.current.cards[0].instanceId);
+    });
+
+    act(() => {
+      result.current.handleDuplicate();
+    });
+
+    expect(result.current.cards).toHaveLength(mockUsers.length + 1);
+
+    act(() => {
+      result.current.handleDelete();
+    });
+
+    const modifiedCards = result.current.cards;
+
+    act(() => {
+      result.current.toggleEditMode();
+    });
+
+    expect(result.current.cards).toBe(modifiedCards);
+
+    act(() => {
+      result.current.toggleEditMode();
+    });
+
+    expect(result.current.cards).toBe(modifiedCards);
+  });
+
+  it("preserves edit mode preference when the search changes", async () => {
+    mockSearchGitHubUsers.mockResolvedValue(mockUsers);
+
+    const { result } = renderHook(() => useUserSearch());
+
+    act(() => {
+      result.current.toggleEditMode();
+    });
+
+    act(() => {
+      result.current.handleQueryChange("react");
+    });
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(300);
+    });
+
+    expect(result.current.isEditMode).toBe(false);
+    expect(result.current.cards).toHaveLength(mockUsers.length);
+    expect(result.current.selectedCount).toBe(0);
+
+    act(() => {
+      result.current.handleQueryChange("angular");
+    });
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(300);
+    });
+
+    expect(result.current.isEditMode).toBe(false);
+    expect(result.current.searchState.status).toBe("success");
+    expect(result.current.cards).toHaveLength(mockUsers.length);
+  });
+
+  it("prevents editing actions when edit mode is disabled", async () => {
+    mockSearchGitHubUsers.mockResolvedValue(mockUsers);
+
+    const { result } = renderHook(() => useUserSearch());
+
+    act(() => {
+      result.current.handleQueryChange("react");
+    });
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(300);
+    });
+
+    const initialCards = result.current.cards;
+
+    act(() => {
+      result.current.toggleEditMode();
+    });
+
+    act(() => {
+      result.current.toggleSelection(initialCards[0].instanceId);
+    });
+
+    expect(result.current.selectedCount).toBe(0);
+
+    act(() => {
+      result.current.toggleSelectAll();
+    });
+
+    expect(result.current.selectedCount).toBe(0);
+
+    act(() => {
+      result.current.handleDuplicate();
+      result.current.handleDelete();
+    });
+
+    expect(result.current.cards).toBe(initialCards);
+    expect(result.current.selectedCount).toBe(0);
+  });
 });

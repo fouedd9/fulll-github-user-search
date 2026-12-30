@@ -4,22 +4,26 @@ type UserCardProps = {
   user: GitHubUser;
   isSelected: boolean;
   onToggleSelection: () => void;
+  isEditMode: boolean;
 };
 
 export function UserCard({
   user,
   isSelected,
   onToggleSelection,
+  isEditMode,
 }: UserCardProps) {
   return (
     <article className="user-card">
-      <input
-        className="user-card-checkbox"
-        type="checkbox"
-        checked={isSelected}
-        onChange={onToggleSelection}
-        aria-label={`Select ${user.login}`}
-      />
+      {isEditMode && (
+        <input
+          className="user-card-checkbox"
+          type="checkbox"
+          checked={isSelected}
+          onChange={onToggleSelection}
+          aria-label={`Select ${user.login}`}
+        />
+      )}
       <img
         className="user-card-avatar"
         src={user.avatar_url}

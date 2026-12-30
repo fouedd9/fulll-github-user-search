@@ -1,9 +1,9 @@
 import { SearchFeedback } from "./components/SearchFeedback";
 import { SearchInput } from "./components/SearchInput";
+import { SearchToolbar } from "./components/SearchToolbar";
 import { UserList } from "./components/UserList";
 import { useUserSearch } from "./hooks/useUserSearch";
 import "./userSearch.css";
-import { SearchToolbar } from "./components/SearchToolbar";
 export default function UserSearch() {
   const {
     query,
@@ -18,6 +18,8 @@ export default function UserSearch() {
     toggleSelectAll,
     handleDuplicate,
     handleDelete,
+    isEditMode,
+    toggleEditMode,
   } = useUserSearch();
 
   return (
@@ -29,6 +31,8 @@ export default function UserSearch() {
       <main className="search-content">
         <SearchInput value={query} onChange={handleQueryChange} />
         <SearchToolbar
+          isEditMode={isEditMode}
+          onToggleEditMode={toggleEditMode}
           selectedCount={selectedCount}
           isAllSelected={isAllSelected}
           isPartiallySelected={isPartiallySelected}
@@ -46,6 +50,7 @@ export default function UserSearch() {
             cards={cards}
             selectedIds={selectedIds}
             onToggleSelection={toggleSelection}
+            isEditMode={isEditMode}
           />
         )}
       </main>
