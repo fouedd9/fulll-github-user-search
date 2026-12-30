@@ -70,7 +70,25 @@ describe("UserSearch", () => {
       expect.any(AbortSignal),
     );
 
-    expect(screen.getByText("Status: success")).toBeInTheDocument();
-    expect(screen.getByText("Results: 1")).toBeInTheDocument();
+    expect(
+      screen.getByRole("list", {
+        name: "GitHub search results",
+      }),
+    ).toBeInTheDocument();
+
+    expect(screen.getAllByRole("listitem")).toHaveLength(1);
+
+    expect(
+      screen.getByRole("heading", {
+        name: "react-developer",
+        level: 2,
+      }),
+    ).toBeInTheDocument();
+
+    expect(
+      screen.getByRole("link", {
+        name: /view react-developer's github profile/i,
+      }),
+    ).toHaveAttribute("href", "https://github.com/react-developer");
   });
 });
