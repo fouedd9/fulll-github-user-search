@@ -77,6 +77,53 @@ npx playwright install chromium
 
 The application follows a lightweight, feature-based architecture.
 
+### Application Architecture Diagram
+
+```mermaid
+flowchart TD
+    Main["main.tsx"] --> App["App.tsx"]
+    App --> Screen
+
+    subgraph Presentation["Presentation Layer"]
+        Screen["UserSearch.tsx"]
+        Screen --> Input["SearchInput.tsx"]
+        Screen --> Toolbar["SearchToolbar.tsx"]
+        Screen --> Feedback["SearchFeedback.tsx"]
+        Screen --> List["UserList.tsx"]
+        List --> Card["UserCard.tsx"]
+    end
+
+    subgraph Application["Application Layer"]
+        Hook["useUserSearch.ts"]
+    end
+
+    subgraph Domain["Domain Layer"]
+        Operations["cardOperations.ts"]
+    end
+
+    subgraph Infrastructure["API Layer"]
+        Client["githubApi.ts"]
+    end
+
+    Screen -->|Uses| Hook
+    Hook -->|Duplicate and delete| Operations
+    Hook -->|Search users| Client
+    Client -->|HTTP GET| GitHub["GitHub Search API"]
+
+    classDef presentation fill:#eff6ff,stroke:#2563eb,color:#1e3a8a
+    classDef application fill:#f5f3ff,stroke:#7c3aed,color:#4c1d95
+    classDef domain fill:#ecfdf5,stroke:#059669,color:#065f46
+    classDef infrastructure fill:#fff7ed,stroke:#ea580c,color:#9a3412
+
+    class Screen,Input,Toolbar,Feedback,List,Card presentation
+    class Hook application
+    class Operations domain
+    class Client,GitHub infrastructure
+
+```
+
+### Project Structure
+
 ```text
 src/
 ├── features/
