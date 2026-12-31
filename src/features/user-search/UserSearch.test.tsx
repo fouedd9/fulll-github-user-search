@@ -28,7 +28,7 @@ describe("UserSearch", () => {
 
     expect(
       screen.getByRole("heading", {
-        name: "GitHub User Search",
+        name: "GitHub Search",
         level: 1,
       }),
     ).toBeInTheDocument();
