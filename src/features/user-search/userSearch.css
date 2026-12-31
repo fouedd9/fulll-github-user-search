@@ -148,9 +148,14 @@
   }
 }
 
-@media (min-width: 1024px) {
+@media (min-width: 1024px) and (max-width: 1599px) {
+  .user-list {
+    column-gap: 5%;
+    row-gap: 24px;
+  }
+
   .user-list-item {
-    flex-basis: calc((100% - 72px) / 4);
+    flex-basis: calc((100% - 15%) / 4);
   }
 }
 
