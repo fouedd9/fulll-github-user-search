@@ -73,7 +73,7 @@ function getRetryAt(response: Response): number | undefined {
     if (/^\d+$/.test(retryAfter)) {
       const retryAt = Date.now() + Number(retryAfter) * 1000;
 
-      if (Number.isFinite(retryAt)) {
+      if (Number.isFinite(new Date(retryAt).getTime())) {
         return retryAt;
       }
     } else if (retryAfter.endsWith("GMT")) {
@@ -88,10 +88,10 @@ function getRetryAt(response: Response): number | undefined {
   const reset = response.headers.get("x-ratelimit-reset");
 
   if (response.headers.get("x-ratelimit-remaining") === "0" && reset !== null) {
-    const timestamp = Number(reset);
+    const retryAt = Number(reset) * 1000;
 
-    if (Number.isFinite(timestamp) && timestamp > 0) {
-      return timestamp * 1000;
+    if (retryAt > 0 && Number.isFinite(new Date(retryAt).getTime())) {
+      return retryAt;
     }
   }
 
