@@ -266,3 +266,28 @@
   accent-color: var(--color-primary);
   cursor: pointer;
 }
+
+@media (max-width: 599px) {
+  .search-toolbar {
+    row-gap: 8px;
+    column-gap: 8px;
+  }
+
+  .search-toolbar-edit-mode {
+    flex-basis: 100%;
+  }
+
+  .search-toolbar-selection {
+    flex: 1 1 0;
+    min-width: 0;
+    gap: 8px;
+  }
+
+  .search-toolbar-selection input {
+    flex-shrink: 0;
+  }
+
+  .search-toolbar-actions {
+    flex-shrink: 0;
+  }
+}
