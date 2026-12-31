@@ -47,67 +47,15 @@ export function useUserSearch() {
   const [isEditMode, setIsEditMode] = useState(true);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
 
+  const timeoutRef = useRef<number | null>(null);
+  const controllerRef = useRef<AbortController | null>(null);
+  const requestIdRef = useRef(0);
+
   const selectedCount = selectedIds.size;
 
   const isAllSelected = cards.length > 0 && selectedCount === cards.length;
 
   const isPartiallySelected = selectedCount > 0 && selectedCount < cards.length;
-
-  function toggleSelection(instanceId: string) {
-    if (!isEditMode) {
-      return;
-    }
-    setSelectedIds((previous) => {
-      const next = new Set(previous);
-
-      if (next.has(instanceId)) {
-        next.delete(instanceId);
-      } else {
-        next.add(instanceId);
-      }
-
-      return next;
-    });
-  }
-
-  function toggleSelectAll() {
-    if (!isEditMode) {
-      return;
-    }
-    if (isAllSelected) {
-      setSelectedIds(new Set());
-      return;
-    }
-
-    setSelectedIds(new Set(cards.map((card) => card.instanceId)));
-  }
-  function handleDuplicate() {
-    if (!isEditMode || selectedIds.size === 0) {
-      return;
-    }
-
-    setCards(duplicateSelectedCards(cards, selectedIds));
-  }
-
-  function handleDelete() {
-    if (!isEditMode || selectedIds.size === 0) {
-      return;
-    }
-
-    setCards(deleteSelectedCards(cards, selectedIds));
-    setSelectedIds(new Set());
-  }
-
-  function toggleEditMode() {
-    setIsEditMode(!isEditMode);
-
-    if (isEditMode) {
-      setSelectedIds(new Set());
-    }
-  }
-  const timeoutRef = useRef<number | null>(null);
-  const controllerRef = useRef<AbortController | null>(null);
-  const requestIdRef = useRef(0);
 
   const cancelSearch = useCallback(() => {
     // Invalidate previous searches immediately.
@@ -184,6 +132,60 @@ export function useUserSearch() {
 
       void executeSearch(trimmedQuery, requestId);
     }, SEARCH_DEBOUNCE_MS);
+  }
+
+  function toggleSelection(instanceId: string) {
+    if (!isEditMode) {
+      return;
+    }
+    setSelectedIds((previous) => {
+      const next = new Set(previous);
+
+      if (next.has(instanceId)) {
+        next.delete(instanceId);
+      } else {
+        next.add(instanceId);
+      }
+
+      return next;
+    });
+  }
+
+  function toggleSelectAll() {
+    if (!isEditMode) {
+      return;
+    }
+    if (isAllSelected) {
+      setSelectedIds(new Set());
+      return;
+    }
+
+    setSelectedIds(new Set(cards.map((card) => card.instanceId)));
+  }
+
+  function handleDuplicate() {
+    if (!isEditMode || selectedIds.size === 0) {
+      return;
+    }
+
+    setCards(duplicateSelectedCards(cards, selectedIds));
+  }
+
+  function handleDelete() {
+    if (!isEditMode || selectedIds.size === 0) {
+      return;
+    }
+
+    setCards(deleteSelectedCards(cards, selectedIds));
+    setSelectedIds(new Set());
+  }
+
+  function toggleEditMode() {
+    setIsEditMode(!isEditMode);
+
+    if (isEditMode) {
+      setSelectedIds(new Set());
+    }
   }
 
   useEffect(() => {

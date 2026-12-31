@@ -319,6 +319,66 @@ describe("searchGitHubUsers", () => {
       retryAt: undefined,
     });
   });
+  //   Retry-After hors limites
+  it("rejects a retry-after value outside the valid date range", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        new Response(null, {
+          status: 429,
+          headers: {
+            "retry-after": "10000000000000",
+          },
+        }),
+      ),
+    );
+
+    await expect(searchGitHubUsers("react")).rejects.toEqual({
+      kind: "rate-limit",
+      retryAt: undefined,
+    });
+  });
+  //   X-RateLimit-Reset hors limites
+  it("rejects a rate limit reset outside the valid date range", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        new Response(null, {
+          status: 429,
+          headers: {
+            "x-ratelimit-remaining": "0",
+            "x-ratelimit-reset": "10000000000000",
+          },
+        }),
+      ),
+    );
+
+    await expect(searchGitHubUsers("react")).rejects.toEqual({
+      kind: "rate-limit",
+      retryAt: undefined,
+    });
+  });
+  //   Fallback vers X-RateLimit-Reset
+  it("falls back to a valid rate limit reset when retry-after is out of range", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        new Response(null, {
+          status: 429,
+          headers: {
+            "retry-after": "10000000000000",
+            "x-ratelimit-remaining": "0",
+            "x-ratelimit-reset": "1798624382",
+          },
+        }),
+      ),
+    );
+
+    await expect(searchGitHubUsers("react")).rejects.toEqual({
+      kind: "rate-limit",
+      retryAt: 1798624382000,
+    });
+  });
   // verifier que l'url github est valide
   it.each(["http://avatars.githubusercontent.com/u/123456", "invalid-url"])(
     "rejects an unsafe avatar URL: %s",
