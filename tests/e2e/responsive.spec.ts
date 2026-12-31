@@ -67,7 +67,7 @@ test("displays a responsive card layout without horizontal overflow", async ({
 
     await expect(
       page.getByRole("heading", {
-        name: "GitHub User Search",
+        name: "GitHub Search",
         level: 1,
       }),
     ).toBeVisible();

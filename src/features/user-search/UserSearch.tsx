@@ -26,7 +26,7 @@ export default function UserSearch() {
   return (
     <div className="user-search">
       <header className="search-header">
-        <h1>GitHub User Search</h1>
+        <h1>GitHub Search</h1>
       </header>
 
       <main className="search-content">
